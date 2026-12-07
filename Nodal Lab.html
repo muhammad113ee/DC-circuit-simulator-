@@ -1,0 +1,593 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Nodal Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column. Title, symbol toolbar, the grid board, value editor, action icons, results.
+   Look: copper traces on graph paper (light) or on a dark green board (dark). */
+:root{
+  --bg:#F1F3EE; --panel:#FAFBF8; --ink:#16231F; --muted:#5C6B65;
+  --grid:#CBD3CC; --dot:#8E9C95; --copper:#B4531A; --volt:#0B6E64;
+  --sel:#2457D6; --bad:#B42318; --btn:#E4E9E3; --run:#16231F; --run-ink:#F1F3EE;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1A17; --panel:#142420; --ink:#E4EDE7; --muted:#8FA39A;
+    --grid:#22362F; --dot:#4B6359; --copper:#E0894A; --volt:#5FD6C5;
+    --sel:#7FA2FF; --bad:#FF8A7A; --btn:#1D332D; --run:#E0894A; --run-ink:#0E1A17;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1A17; --panel:#142420; --ink:#E4EDE7; --muted:#8FA39A;
+  --grid:#22362F; --dot:#4B6359; --copper:#E0894A; --volt:#5FD6C5;
+  --sel:#7FA2FF; --bad:#FF8A7A; --btn:#1D332D; --run:#E0894A; --run-ink:#0E1A17;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:var(--font-body); font-size:15px; line-height:1.5;
+  padding-block:16px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:14px}
+.wrap>*{min-width:0}
+h1{margin:0;font-size:1.6rem;line-height:1.15;font-weight:600;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+
+.ic{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (min-width:560px){.tools{grid-template-columns:repeat(6,1fr)}}
+.tools button{
+  min-height:52px;padding:6px 8px;border:1px solid var(--grid);border-radius:6px;
+  background:var(--btn);display:grid;place-items:center;
+}
+.tools button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.board{background:var(--panel);border:1px solid var(--grid);border-radius:6px;overflow:hidden}
+#board{display:block;width:100%;height:auto;aspect-ratio:450/300;touch-action:manipulation;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#board .gl{stroke:var(--grid);stroke-width:1}
+#board .dot{fill:var(--dot)}
+#board .trace{stroke:var(--copper);stroke-width:3.5;stroke-linecap:round;fill:none}
+#board .body{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#board .plate{stroke:var(--ink);stroke-width:3.5;stroke-linecap:round}
+#board .pin{fill:var(--copper)}
+#board .halo{stroke:var(--sel);stroke-opacity:.28;stroke-width:18;stroke-linecap:round}
+#board .gnd{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+#board .ring{fill:none;stroke:var(--sel);stroke-width:2.5}
+#board .sign{font:700 16px var(--font-mono);fill:var(--copper)}
+#board .lbl{font:500 14px var(--font-mono);fill:var(--ink)}
+#board .vpill{font:600 14px var(--font-mono);fill:var(--volt);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+#board .flow{stroke:var(--volt);stroke-width:4.5;stroke-linecap:round;stroke-dasharray:0.1 15.9;fill:none;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:reduce){#board .flow{animation:none}}
+
+.panel{background:var(--panel);border:1px solid var(--grid);border-radius:6px;padding:12px}
+.row{display:flex;gap:10px;align-items:center}
+.tag{font:600 16px var(--font-mono);min-width:2em}
+.unit{font:500 16px var(--font-mono);color:var(--muted)}
+.row input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--grid);border-radius:6px;background:var(--bg);font:500 16px var(--font-mono)}
+.row input[aria-invalid="true"]{border-color:var(--bad)}
+.row button{width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--grid);border-radius:6px;background:var(--btn)}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions button{flex:1 1 120px;min-height:48px;display:grid;place-items:center;border:1px solid var(--grid);border-radius:6px;background:var(--btn)}
+.actions .run{flex:1 1 100%;min-height:56px;background:var(--run);color:var(--run-ink);border:0}
+.actions .run .ic{width:30px;height:30px}
+
+.res h2{margin:0 0 6px;font:600 1rem/1.35 var(--font-body);color:var(--ink)}
+.res section+section{margin-top:14px}
+.res table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.res td{padding:6px 0;border-top:1px solid var(--grid);vertical-align:top}
+.res td:first-child{font-weight:600}
+.res .sub{font:400 12.5px var(--font-mono);color:var(--muted);font-weight:400}
+.res .val{text-align:right;white-space:nowrap;padding-left:10px;font:600 14px var(--font-mono)}
+.res .volt{color:var(--volt)}
+.res .amp{color:var(--copper)}
+.res .pow{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 16px}
+.chip{font:500 14.5px var(--font-mono)}
+.chip b{font-weight:600}
+.err{margin:0;color:var(--bad);font-weight:600}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Nodal Lab</h1>
+  </header>
+
+  <div class="tools" role="group" aria-label="Tools">
+    <button type="button" data-tool="select" aria-pressed="true" aria-label="Select" title="Select">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v15l4-4 3 7 2.5-1-3-7h6z"/></svg>
+    </button>
+    <button type="button" data-tool="V" aria-pressed="false" aria-label="DC source" title="DC source">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h8M14 12h8M10 5v14M14 8v8M3 5v4M1 7h4"/></svg>
+    </button>
+    <button type="button" data-tool="R" aria-pressed="false" aria-label="Resistor" title="Resistor">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-6 4 12 4-12 2 6h4"/></svg>
+    </button>
+    <button type="button" data-tool="W" aria-pressed="false" aria-label="Wire" title="Wire">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><circle cx="3" cy="12" r="1.8" fill="currentColor"/><circle cx="21" cy="12" r="1.8" fill="currentColor"/></svg>
+    </button>
+    <button type="button" data-tool="G" aria-pressed="false" aria-label="Ground" title="Ground">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M5 11h14M8 15h8M10.5 19h3"/></svg>
+    </button>
+    <button type="button" data-tool="delete" aria-pressed="false" aria-label="Delete" title="Delete">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <div class="board">
+    <svg id="board" viewBox="0 0 450 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Circuit grid"></svg>
+  </div>
+
+  <div id="editor" class="panel" hidden>
+    <div class="row">
+      <span id="edName" class="tag">R1</span>
+      <input id="valueInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Value">
+      <span id="edUnit" class="unit">Ω</span>
+      <button id="removeBtn" type="button" aria-label="Remove" title="Remove">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="runBtn" class="run" type="button" aria-label="Run" title="Run">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
+    </button>
+    <button id="exampleBtn" type="button" aria-label="Reset example" title="Reset example">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+    </button>
+    <button id="clearBtn" type="button" aria-label="Clear grid" title="Clear grid">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+    </button>
+  </div>
+
+  <div id="results" class="panel res" aria-live="polite" hidden></div>
+</div>
+
+<script>
+/* ============================================================
+   CODE MAP
+   1. Settings and state
+   2. Small helpers (numbers, text, geometry)
+   3. Solver: wires -> nodes -> equations -> answers
+   4. Drawing the board
+   5. Taps on the board
+   6. Editor, results and buttons
+   ============================================================ */
+
+// ---------- 1. Settings and state ----------
+const COLS = 9, ROWS = 6, STEP = 50, OFF = 25, VBW = 450, VBH = 300;
+const px = c => OFF + c * STEP;
+const py = r => OFF + r * STEP;
+const $ = id => document.getElementById(id);
+
+// A part is {id, type:'V'|'R'|'W', name, a:[col,row], b:[col,row], value, text}
+// A source has + at a and - at b. A ground is {c, r}.
+const state = { tool: 'select', parts: [], grounds: [], sel: null, pending: null, result: null, nextId: 1 };
+
+// ---------- 2. Small helpers ----------
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// Write a number with a nice unit prefix: 0.00333 A -> "3.333 mA"
+function eng(x, unit) {
+  if (Math.abs(x) < 1e-12) return '0 ' + unit;
+  const S = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']];
+  const ax = Math.abs(x);
+  let pick = S[S.length - 1];
+  for (const s of S) { if (ax >= s[0] * 0.9995) { pick = s; break; } }
+  return (+(x / pick[0]).toPrecision(4)) + ' ' + pick[1] + unit;
+}
+
+// Read text like "4.7k", "2M", "10", "250m" and return a number (or NaN)
+function parseValue(t) {
+  const m = String(t).trim().match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*([kKMmuµ]?)\s*(?:Ω|ohms?|V|v)?$/);
+  if (!m) return NaN;
+  const mult = { '': 1, k: 1e3, K: 1e3, M: 1e6, m: 1e-3, u: 1e-6, 'µ': 1e-6 }[m[2]];
+  return parseFloat(m[1]) * mult;
+}
+
+function segDist(x, y, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const t = clamp(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy), 0, 1);
+  return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
+}
+
+function nextName(type) {
+  let n = 0;
+  for (const p of state.parts) if (p.type === type) n = Math.max(n, +p.name.slice(1));
+  return type + (n + 1);
+}
+
+// ---------- 3. Solver ----------
+// <solver>
+// Gaussian elimination with row swaps. Returns the answers, or null if the equations cannot be solved.
+function gauss(A, b) {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  let maxAbs = 0;
+  for (const row of A) for (const v of row) maxAbs = Math.max(maxAbs, Math.abs(v));
+  const tol = 1e-12 * (maxAbs || 1);
+  for (let c = 0; c < n; c++) {
+    let piv = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    if (Math.abs(M[piv][c]) < tol) return null;
+    [M[c], M[piv]] = [M[piv], M[c]];
+    for (let r = c + 1; r < n; r++) {
+      const f = M[r][c] / M[c][c];
+      if (f === 0) continue;
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    let s = M[i][n];
+    for (let k = i + 1; k < n; k++) s -= M[i][k] * x[k];
+    x[i] = s / M[i][i];
+  }
+  return x;
+}
+
+// Nodal analysis (the "modified" kind, so voltage sources work).
+// Unknowns: one voltage per non-ground node, then one current per source.
+function solveCircuit(parts, grounds) {
+  const key = p => p[0] + ',' + p[1];
+  const parent = {};
+  const find = k => {
+    if (parent[k] === undefined) parent[k] = k;
+    while (parent[k] !== k) { parent[k] = parent[parent[k]]; k = parent[k]; }
+    return k;
+  };
+  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+
+  if (!grounds.length) return { ok: false, error: 'Add a ground.' };
+  const rs = parts.filter(p => p.type === 'R');
+  const vs = parts.filter(p => p.type === 'V');
+  if (!vs.length) return { ok: false, error: 'Add a voltage source.' };
+  if (!rs.length) return { ok: false, error: 'Add at least one resistor.' };
+
+  // Step 1: wires and grounds join dots into nodes
+  for (const p of parts) { find(key(p.a)); find(key(p.b)); if (p.type === 'W') union(key(p.a), key(p.b)); }
+  const gpts = grounds.map(g => [g.c, g.r]);
+  for (const g of gpts) union(key(g), key(gpts[0]));
+
+  // Step 2: give each node a number. Ground is 0.
+  const nodeOf = {}, dots = [null];
+  nodeOf[find(key(gpts[0]))] = 0;
+  let count = 1;
+  const nodeIndex = pt => {
+    const root = find(key(pt));
+    if (nodeOf[root] === undefined) { nodeOf[root] = count++; dots.push(pt); }
+    return nodeOf[root];
+  };
+  for (const p of parts) if (p.type !== 'W') { nodeIndex(p.a); nodeIndex(p.b); }
+
+  // Step 3: build the equations A x = z
+  const n = count - 1, m = vs.length, size = n + m;
+  const A = Array.from({ length: size }, () => new Array(size).fill(0));
+  const z = new Array(size).fill(0);
+  const add = (i, j, v) => { if (i > 0 && j > 0) A[i - 1][j - 1] += v; };
+
+  for (const r of rs) {
+    if (!(r.value > 0)) return { ok: false, error: r.name + ' must be more than 0 Ω.' };
+    const p = nodeIndex(r.a), q = nodeIndex(r.b), g = 1 / r.value;
+    add(p, p, g); add(q, q, g); add(p, q, -g); add(q, p, -g);
+  }
+  vs.forEach((s, k) => {
+    const p = nodeIndex(s.a), q = nodeIndex(s.b), row = n + k;
+    if (p > 0) { A[p - 1][row] += 1; A[row][p - 1] += 1; }
+    if (q > 0) { A[q - 1][row] -= 1; A[row][q - 1] -= 1; }
+    z[row] = s.value;
+  });
+
+  // Step 4: solve
+  const x = size ? gauss(A, z) : null;
+  if (!x) return { ok: false, error: 'The circuit has no solution. Check the ground and that every part is in a closed loop.' };
+
+  // Step 5: read the answers
+  const volt = i => (i === 0 ? 0 : x[i - 1]);
+  const nodeName = i => (i === 0 ? 'GND' : 'N' + i);
+  const nodes = [{ name: 'GND', v: 0, dot: null }];
+  for (let i = 1; i <= n; i++) nodes.push({ name: nodeName(i), v: x[i - 1], dot: dots[i] });
+
+  const branches = [];
+  let pSup = 0, pLoad = 0;
+  // inj[dot] = net current coming out of parts into that dot (used to find wire currents)
+  const flows = [], inj = {};
+  const addInj = (pt, v) => { inj[key(pt)] = (inj[key(pt)] || 0) + v; };
+  for (const p of parts) {
+    if (p.type === 'R') {
+      const a = nodeIndex(p.a), b = nodeIndex(p.b);
+      const i = (volt(a) - volt(b)) / p.value;
+      branches.push({ name: p.name, kind: 'R', na: nodeName(a), nb: nodeName(b), i, v: volt(a) - volt(b), w: i * i * p.value });
+      pLoad += i * i * p.value;
+      // i is positive when the current runs from end a to end b
+      flows.push({ id: p.id, kind: 'R', from: i >= 0 ? p.a : p.b, to: i >= 0 ? p.b : p.a, i: Math.abs(i) });
+      addInj(p.b, i); addInj(p.a, -i);
+    } else if (p.type === 'V') {
+      const a = nodeIndex(p.a), b = nodeIndex(p.b);
+      const i = -x[n + vs.indexOf(p)];
+      branches.push({ name: p.name, kind: 'V', na: nodeName(a), nb: nodeName(b), i, v: volt(a) - volt(b), w: p.value * i });
+      pSup += p.value * i;
+      // i leaves the + end (a), so inside the source it runs from b up to a
+      flows.push({ id: p.id, kind: 'V', from: i >= 0 ? p.b : p.a, to: i >= 0 ? p.a : p.b, i: Math.abs(i) });
+      addInj(p.a, i); addInj(p.b, -i);
+    }
+  }
+  // Current on the wires: push each dot's net current along a spanning tree of the wires
+  const adj = {}, ptOf = {};
+  for (const w of parts.filter(q => q.type === 'W')) {
+    ptOf[key(w.a)] = w.a; ptOf[key(w.b)] = w.b;
+    (adj[key(w.a)] = adj[key(w.a)] || []).push({ w, other: w.b });
+    (adj[key(w.b)] = adj[key(w.b)] || []).push({ w, other: w.a });
+  }
+  const seen = new Set();
+  const visit = (pt, parentWire) => {
+    seen.add(key(pt));
+    let sum = inj[key(pt)] || 0;
+    for (const { w, other } of adj[key(pt)] || []) {
+      if (w === parentWire || seen.has(key(other))) continue;
+      const t = visit(other, w); // current that must run from `other` to `pt`
+      flows.push(t >= 0
+        ? { id: w.id, kind: 'W', from: other, to: pt, i: t }
+        : { id: w.id, kind: 'W', from: pt, to: other, i: -t });
+      sum += t;
+    }
+    return sum;
+  };
+  for (const k of Object.keys(adj)) if (!seen.has(k)) visit(ptOf[k], null);
+  return { ok: true, nodes, branches, flows, pSup, pLoad };
+}
+// </solver>
+
+// ---------- 4. Drawing the board ----------
+function drawPart(p) {
+  const x1 = px(p.a[0]), y1 = py(p.a[1]), x2 = px(p.b[0]), y2 = py(p.b[1]);
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+  const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, h = len / 2;
+  let s = '';
+  if (p.id === state.sel) s += `<line class="halo" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+
+  if (p.type === 'W') {
+    s += `<line class="trace" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  } else {
+    s += `<g transform="translate(${mx} ${my}) rotate(${ang})">`;
+    if (p.type === 'R') {
+      s += `<line class="trace" x1="${-h}" y1="0" x2="-15" y2="0"/><line class="trace" x1="15" y1="0" x2="${h}" y2="0"/>`;
+      s += `<polyline class="body" points="-15,0 -12,-8 -6,8 0,-8 6,8 12,-8 15,0"/>`;
+    } else {
+      s += `<line class="trace" x1="${-h}" y1="0" x2="-4" y2="0"/><line class="trace" x1="4" y1="0" x2="${h}" y2="0"/>`;
+      s += `<line class="plate" x1="-4" y1="-15" x2="-4" y2="15"/><line class="plate" x1="4" y1="-8" x2="4" y2="8"/>`;
+    }
+    s += `</g>`;
+    const label = p.name + ' ' + eng(p.value, p.type === 'R' ? 'Ω' : 'V');
+    if (Math.abs(dy) < Math.abs(dx)) {
+      s += `<text class="lbl" x="${mx}" y="${my - 20}" text-anchor="middle">${label}</text>`;
+    } else if (mx > 300) {
+      s += `<text class="lbl" x="${mx - 20}" y="${my + 5}" text-anchor="end">${label}</text>`;
+    } else {
+      s += `<text class="lbl" x="${mx + 20}" y="${my + 5}" text-anchor="start">${label}</text>`;
+    }
+    if (p.type === 'V') {
+      const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      s += `<text class="sign" x="${x1 + ux * 14 + nx * 12}" y="${y1 + uy * 14 + ny * 12 + 5}" text-anchor="middle">+</text>`;
+      s += `<text class="sign" x="${x2 - ux * 14 + nx * 12}" y="${y2 - uy * 14 + ny * 12 + 5}" text-anchor="middle">−</text>`;
+    }
+  }
+  s += `<circle class="pin" cx="${x1}" cy="${y1}" r="4"/><circle class="pin" cx="${x2}" cy="${y2}" r="4"/>`;
+  return s;
+}
+
+function drawGround(g) {
+  const x = px(g.c), y = py(g.r);
+  return `<line class="gnd" x1="${x}" y1="${y}" x2="${x}" y2="${y + 10}"/>` +
+    `<line class="gnd" x1="${x - 12}" y1="${y + 10}" x2="${x + 12}" y2="${y + 10}"/>` +
+    `<line class="gnd" x1="${x - 7.5}" y1="${y + 16}" x2="${x + 7.5}" y2="${y + 16}"/>` +
+    `<line class="gnd" x1="${x - 3}" y1="${y + 22}" x2="${x + 3}" y2="${y + 22}"/>`;
+}
+
+// Moving dots show the current direction. Faster dots mean more current.
+function drawFlows(res) {
+  const maxI = Math.max(0, ...res.flows.map(f => f.i));
+  let s = '';
+  for (const f of res.flows) {
+    if (f.i < maxI * 1e-6) continue;
+    const x1 = px(f.from[0]), y1 = py(f.from[1]), x2 = px(f.to[0]), y2 = py(f.to[1]);
+    const dur = (1.9 - 1.2 * f.i / maxI).toFixed(2);
+    s += `<line class="flow" style="animation-duration:${dur}s" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  }
+  return s;
+}
+
+function render() {
+  const s = [];
+  for (let c = 0; c < COLS; c++) s.push(`<line class="gl" x1="${px(c)}" y1="${OFF}" x2="${px(c)}" y2="${py(ROWS - 1)}"/>`);
+  for (let r = 0; r < ROWS; r++) s.push(`<line class="gl" x1="${OFF}" y1="${py(r)}" x2="${px(COLS - 1)}" y2="${py(r)}"/>`);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) s.push(`<circle class="dot" cx="${px(c)}" cy="${py(r)}" r="2.6"/>`);
+  for (const p of state.parts.filter(p => p.type === 'W')) s.push(drawPart(p));
+  for (const p of state.parts.filter(p => p.type !== 'W')) s.push(drawPart(p));
+  if (state.result && state.result.ok) s.push(drawFlows(state.result));
+  for (const g of state.grounds) s.push(drawGround(g));
+  if (state.pending) s.push(`<circle class="ring" cx="${px(state.pending[0])}" cy="${py(state.pending[1])}" r="10"/>`);
+  const res = state.result;
+  if (res && res.ok) {
+    for (const nd of res.nodes) {
+      if (!nd.dot) continue;
+      const x = px(nd.dot[0]), y = py(nd.dot[1]);
+      const text = nd.name;
+      const yy = y < 45 ? y + 22 : y - 11;
+      s.push(x > 340
+        ? `<text class="vpill" x="${x - 8}" y="${yy}" text-anchor="end">${text}</text>`
+        : `<text class="vpill" x="${x + 8}" y="${yy}" text-anchor="start">${text}</text>`);
+    }
+  }
+  $('board').innerHTML = s.join('');
+}
+
+// ---------- 5. Taps on the board ----------
+function hitTest(x, y) {
+  let best = null, bestD = 16;
+  for (const p of state.parts) {
+    const d = segDist(x, y, px(p.a[0]), py(p.a[1]), px(p.b[0]), py(p.b[1])) + (p.type === 'W' ? 6 : 0);
+    if (d < bestD) { bestD = d; best = { kind: 'part', part: p }; }
+  }
+  for (const g of state.grounds) {
+    const d = segDist(x, y, px(g.c), py(g.r), px(g.c), py(g.r) + 22);
+    if (d < bestD) { bestD = d; best = { kind: 'ground', ground: g }; }
+  }
+  return best;
+}
+
+function changed() { state.result = null; render(); renderResults(); }
+
+$('board').addEventListener('click', e => {
+  const rect = $('board').getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width * VBW;
+  const y = (e.clientY - rect.top) / rect.height * VBH;
+  const c = clamp(Math.round((x - OFF) / STEP), 0, COLS - 1);
+  const r = clamp(Math.round((y - OFF) / STEP), 0, ROWS - 1);
+  const t = state.tool;
+
+  if (t === 'select') {
+    const hit = hitTest(x, y);
+    state.sel = hit && hit.kind === 'part' && hit.part.type !== 'W' ? hit.part.id : null;
+    updateEditor(); render();
+    return;
+  }
+  if (t === 'delete') {
+    const hit = hitTest(x, y);
+    if (!hit) return;
+    if (hit.kind === 'part') {
+      state.parts = state.parts.filter(p => p !== hit.part);
+      if (state.sel === hit.part.id) { state.sel = null; updateEditor(); }
+    } else {
+      state.grounds = state.grounds.filter(g => g !== hit.ground);
+    }
+    changed();
+    return;
+  }
+  if (t === 'G') {
+    const i = state.grounds.findIndex(g => g.c === c && g.r === r);
+    if (i >= 0) state.grounds.splice(i, 1); else state.grounds.push({ c, r });
+    changed();
+    return;
+  }
+
+  // Source, Resistor, Wire: first tap = start, second tap = end
+  if (!state.pending) { state.pending = [c, r]; render(); return; }
+  const a = state.pending;
+  if (a[0] === c && a[1] === r) { state.pending = null; render(); return; }
+  // A diagonal second tap starts a new part from that dot
+  if (a[0] !== c && a[1] !== r) { state.pending = [c, r]; render(); return; }
+
+  const part = { id: state.nextId++, type: t, a, b: [c, r] };
+  if (t === 'V') { part.name = nextName('V'); part.value = 10; part.text = '10'; }
+  if (t === 'R') { part.name = nextName('R'); part.value = 1000; part.text = '1k'; }
+  state.parts.push(part);
+  state.pending = null;
+  state.sel = t === 'W' ? null : part.id;
+  updateEditor();
+  changed();
+});
+
+// ---------- 6. Editor, results and buttons ----------
+function selectedPart() { return state.parts.find(p => p.id === state.sel) || null; }
+
+function updateEditor() {
+  const p = selectedPart();
+  $('editor').hidden = !p;
+  if (!p) return;
+  $('edName').textContent = p.name;
+  $('edUnit').textContent = p.type === 'R' ? 'Ω' : 'V';
+  $('valueInput').value = p.text;
+  $('valueInput').removeAttribute('aria-invalid');
+}
+
+$('valueInput').addEventListener('input', e => {
+  const p = selectedPart();
+  if (!p) return;
+  const v = parseValue(e.target.value);
+  if (Number.isNaN(v)) { e.target.setAttribute('aria-invalid', 'true'); return; }
+  e.target.removeAttribute('aria-invalid');
+  p.value = v; p.text = e.target.value;
+  changed();
+});
+
+$('removeBtn').addEventListener('click', () => {
+  const p = selectedPart();
+  if (!p) return;
+  state.parts = state.parts.filter(q => q !== p);
+  state.sel = null;
+  updateEditor(); changed();
+});
+
+function renderResults() {
+  const r = state.result, el = $('results');
+  el.hidden = !r;
+  if (!r) { el.innerHTML = ''; return; }
+  if (!r.ok) { el.innerHTML = `<p class="err" role="alert">${r.error}</p>`; return; }
+  const nodes = r.nodes.map(n => `<span class="chip">${n.name} <b class="volt">${eng(n.v, 'V')}</b></span>`).join('');
+  const comps = r.branches.map(b => {
+    const across = b.kind === 'R' ? Math.abs(b.v) : b.v;
+    return `<tr><td>${b.name}</td><td class="val volt">${eng(across, 'V')}</td>` +
+      `<td class="val amp">${eng(Math.abs(b.i), 'A')}</td><td class="val pow">${eng(Math.abs(b.w), 'W')}</td></tr>`;
+  }).join('');
+  el.innerHTML =
+    `<section><h2>The node voltages are:</h2><div class="chips">${nodes}</div></section>` +
+    `<section><h2>Each component has:</h2><table>${comps}</table></section>`;
+}
+
+function setTool(t) {
+  state.tool = t;
+  state.pending = null;
+  document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+  render();
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+
+$('runBtn').addEventListener('click', () => {
+  state.result = solveCircuit(state.parts, state.grounds);
+  render(); renderResults();
+  $('results').scrollIntoView({ block: 'nearest' });
+});
+
+// The starting circuit: one 10 V source, R1 = 1 kΩ and R2 = 2 kΩ in series
+function loadExample() {
+  state.nextId = 1;
+  const mk = (type, a, b, name, value, text) => ({ id: state.nextId++, type, a, b, name, value, text });
+  state.parts = [
+    mk('V', [1, 1], [1, 4], 'V1', 10, '10'),
+    mk('W', [1, 1], [3, 1]),
+    mk('R', [3, 1], [6, 1], 'R1', 1000, '1k'),
+    mk('W', [6, 1], [7, 1]),
+    mk('R', [7, 1], [7, 4], 'R2', 2000, '2k'),
+    mk('W', [7, 4], [1, 4])
+  ];
+  state.grounds = [{ c: 1, r: 4 }];
+  state.sel = null; state.pending = null;
+  updateEditor(); changed();
+}
+$('exampleBtn').addEventListener('click', loadExample);
+
+$('clearBtn').addEventListener('click', () => {
+  state.parts = []; state.grounds = []; state.sel = null; state.pending = null;
+  updateEditor(); changed();
+});
+
+setTool('select');
+loadExample();
+</script>
+
+</body></html>
