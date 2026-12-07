@@ -1,3 +1,2 @@
-*Click it to open DC circuit simulator and enjoy it!*
-
+🌐 Open DC Circuit Simulator
 https://muhammad113ee.github.io/DC-circuit-simulator-/
