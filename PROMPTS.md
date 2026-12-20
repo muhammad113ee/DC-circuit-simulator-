@@ -18,19 +18,24 @@
 
 ##### NEW PROMPTS ########
 1.Add a realistic interactive breadboard to Nodal Lab. Breadboard ke holes, connected rows, positive/negative rails aur internal connections show karo. Users components ko drag and drop karke place aur wires connect kar saken. Add both 2D and 3D views.
+
 2.Add Dark Mode and Bright Mode to Nodal Lab with a theme toggle button. Interface, circuit board, panels, text aur buttons automatically theme ke according change hon. Save the selected theme.
+
 3.Add a functional Settings button. Is mein theme selection, sound on/off, animation speed, display options aur customization controls hon. Settings ko save bhi kiya ja sake.
+
 4.Add a dedicated Current Animation button. Click karne par circuit mein current flow animate ho. Start, Pause, Stop aur Replay controls hon. Conventional current aur electron flow ke darmiyan switch karne ka option bhi do.
+
 5.Jab current kisi junction par divide ho, har branch mein different colours ke animated arrows aur particles show karo. Har branch ka current value aur direction bhi display karo. Colours clearly distinguishable hon.
+
 6.Implement automatic Current Division calculations for parallel branches. Calculate the current flowing through each branch according to its resistance and display the results directly on the circuit with animated visual indicators.
+
 7.Create a realistic 3D breadboard with interactive holes, power rails, resistors and wires. Users components ko move, rotate, place aur connect kar saken. Add zoom and rotation controls.
+
 8.Existing Nodal Lab features ko damage ya remove mat karna. New feature ko properly integrate karo, calculations accurate rakho aur ensure karo ke all buttons and functions fully working hon.
+
 9.Fix this issue in Nodal Lab:
-
 When I connect two resistors in parallel, current division is not displayed correctly. Sometimes branch colours and current values are missing.
-
 Make sure current divides correctly at every junction, each branch has a different colour, and current values are visible.
-
 Design simple rakho, FDC student project jaisa. Zyada professional look mat dena.
 
-Existing features ko damage mat karna. Test everything and return the complete updated HTML file.
+10.Existing features ko damage mat karna. Test everything and return the complete updated HTML file.
