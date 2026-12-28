@@ -41,3 +41,5 @@ Design simple rakho.(WORKED)
 10.Existing features ko damage mat karna. Test everything and return the complete updated HTML file.(WORKED)
 11.Create a small animated emoji button on left bottom which gives different statements acc to work and engage us ,also add some mcqs game in settings option (WORKED)
 12.Add undo and redo option (WORKED)
+#########
+1.Implement component rotation (90°), deletion, and Undo (Ctrl+Z). Add Save and Load functionality to preserve the complete circuit, including component values, positions, orientations, and connections. After reloading, reconstruct the exact same circuit. Verify that simulation produces identical node voltages, currents, and results before and after reloading. Preserve all existing functionality and prevent regressions.(partially worked)
