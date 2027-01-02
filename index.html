@@ -1,270 +1,362 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* Circuit Assistant */
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Nodal Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Kalam:wght@400;700&display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      --bg: #F1F3EE; --panel: #FAFBF8; --ink: #16231F; --muted: #5C6B65;
+      --grid: #CBD3CC; --dot: #8E9C95; --copper: #B4531A; --volt: #0B6E64;
+      --elec: #6A3FD0; --sel: #2457D6; --bad: #B42318; --btn: #E4E9E3; --run: #16231F; --run-ink: #F1F3EE;
+      --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0E1A17; --panel: #142420; --ink: #E4EDE7; --muted: #8FA39A;
+        --grid: #22362F; --dot: #4B6359; --copper: #E0894A; --volt: #5FD6C5;
+        --elec: #B79BFF; --sel: #7FA2FF; --bad: #FF8A7A; --btn: #1D332D; --run: #E0894A; --run-ink: #0E1A17;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0E1A17; --panel: #142420; --ink: #E4EDE7; --muted: #8FA39A;
+      --grid: #22362F; --dot: #4B6359; --copper: #E0894A; --volt: #5FD6C5;
+      --elec: #B79BFF; --sel: #7FA2FF; --bad: #FF8A7A; --btn: #1D332D; --run: #E0894A; --run-ink: #0E1A17;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      padding-block: 16px 96px;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+    }
+    img { max-width: 100%; }
+    [hidden]:not([hidden=until-found i]) { display: none !important; }
+    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+    .wrap > * { min-width: 0; }
+    h1 { margin: 0; font-size: 1.6rem; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
 
-</style></head><body>
-<title>Nodal Lab</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<style>
-/* Layout: one column. Title, symbol toolbar, the grid board, value editor, action icons, results.
-   Look: copper traces on graph paper (light) or on a dark green board (dark). */
-:root{
-  --bg:#F1F3EE; --panel:#FAFBF8; --ink:#16231F; --muted:#5C6B65;
-  --grid:#CBD3CC; --dot:#8E9C95; --copper:#B4531A; --volt:#0B6E64;
-  --elec:#6A3FD0; --sel:#2457D6; --bad:#B42318; --btn:#E4E9E3; --run:#16231F; --run-ink:#F1F3EE;
-  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0E1A17; --panel:#142420; --ink:#E4EDE7; --muted:#8FA39A;
-    --grid:#22362F; --dot:#4B6359; --copper:#E0894A; --volt:#5FD6C5;
-    --elec:#B79BFF; --sel:#7FA2FF; --bad:#FF8A7A; --btn:#1D332D; --run:#E0894A; --run-ink:#0E1A17;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0E1A17; --panel:#142420; --ink:#E4EDE7; --muted:#8FA39A;
-  --grid:#22362F; --dot:#4B6359; --copper:#E0894A; --volt:#5FD6C5;
-  --elec:#B79BFF; --sel:#7FA2FF; --bad:#FF8A7A; --btn:#1D332D; --run:#E0894A; --run-ink:#0E1A17;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-body{
-  background:var(--bg); color:var(--ink);
-  font-family:var(--font-body); font-size:15px; line-height:1.5;
-  padding-block:16px 40px;
-  padding-left:max(16px,env(safe-area-inset-left,0px));
-  padding-right:max(16px,env(safe-area-inset-right,0px));
-}
-.wrap{max-width:760px;margin:0 auto;display:grid;gap:14px}
-.wrap>*{min-width:0}
-h1{margin:0;font-size:1.6rem;line-height:1.15;font-weight:600;letter-spacing:-.01em}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+    .ic { width: 26px; height: 26px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .toolbox { display: grid; gap: 8px; }
+    #catBtn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--grid); border-radius: 6px; background: var(--btn); font-weight: 600; }
+    #catBtn .ic { width: 20px; height: 20px; }
+    #catShade { position: fixed; inset: 0; z-index: 64; background: rgba(0,0,0,.4); }
+    .cats { position: fixed; top: 0; bottom: 0; left: 0; z-index: 65; width: min(260px, 80vw); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: calc(12px + env(safe-area-inset-top, 0px)) 10px 12px; background: var(--panel); border-right: 1px solid var(--grid); box-shadow: 6px 0 24px rgba(0,0,0,.25); }
+    .catHead { display: flex; align-items: center; justify-content: space-between; font-weight: 600; padding-left: 12px; }
+    .cats button { flex: none; min-height: 46px; padding: 0 12px; text-align: left; border: 0; border-radius: 6px; background: transparent; font-weight: 500; }
+    .cats button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+    .cats .catHead button { min-width: 44px; text-align: center; }
+    .tools { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; padding-bottom: 6px; scrollbar-width: thin; cursor: grab; }
+    .tools.dragging { cursor: grabbing; }
+    .tools .tgrid, .tools .tcat { display: contents; }
+    .tools h2, .tools .tcat .tnote { display: none; }
+    .tools button { flex: 0 0 auto; width: 82px; display: grid; place-items: center; align-content: center; gap: 4px; min-height: 64px; padding: 6px 4px; border: 1px solid var(--grid); border-radius: 6px; background: var(--btn); }
+    .tools .ic { width: 24px; height: 24px; }
+    .cap { font: 500 11px/1.15 var(--font-body); text-align: center; }
+    .tools button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    #toolStatus:empty { display: none; }
+    .tnote { margin: 0; color: var(--muted); font-size: 13px; }
 
-.ic{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .board { position: relative; background: var(--panel); border: 1px solid var(--grid); border-radius: 6px; overflow: hidden; }
+    #board { display: block; width: 100%; height: auto; aspect-ratio: 3/2; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    #board .gl, #view3d .gl { stroke: var(--grid); stroke-width: 1; }
+    #board .dot, #view3d .dot { fill: var(--dot); }
+    #board .trace, #view3d .trace { stroke: var(--copper); stroke-width: 3.5; stroke-linecap: round; fill: none; }
+    #board .body, #view3d .body { stroke: var(--ink); stroke-width: 2.5; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    #board .plate, #view3d .plate { stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
+    #board .pin, #view3d .pin { fill: var(--copper); }
+    #board .halo, #view3d .halo { stroke: var(--sel); stroke-opacity: .28; stroke-width: 18; stroke-linecap: round; }
+    #board .gnd, #view3d .gnd { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+    #board .ring, #view3d .ring { fill: none; stroke: var(--sel); stroke-width: 2.5; }
+    #board .sign, #view3d .sign { font: 700 16px var(--font-mono); fill: var(--copper); }
+    #board .lbl, #view3d .lbl { font: 500 14px var(--font-mono); fill: var(--ink); }
+    #board .vpill, #view3d .vpill { font: 600 14px var(--font-mono); fill: var(--volt); paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; }
+    .vi { font: 600 13px var(--font-mono); fill: var(--ink); stroke: var(--panel); stroke-width: 4px; paint-order: stroke; }
+    .vi.i { fill: var(--bad); }
 
-.toolbox{display:grid;gap:8px}
-#catBtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--grid);border-radius:6px;background:var(--btn);font-weight:600}
-#catBtn .ic{width:20px;height:20px}
-#catBtn b{margin-left:auto;font-weight:500;font-size:13px;color:var(--muted)}
-#catShade{position:fixed;inset:0;z-index:64;background:rgba(0,0,0,.4)}
-.cats{position:fixed;top:0;bottom:0;left:0;z-index:65;width:min(260px,80vw);overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:calc(12px + env(safe-area-inset-top,0px)) 10px 12px;background:var(--panel);border-right:1px solid var(--grid);box-shadow:6px 0 24px rgba(0,0,0,.25)}
-.catHead{display:flex;align-items:center;justify-content:space-between;font-weight:600;padding-left:12px}
-.cats button{flex:none;min-height:46px;padding:0 12px;text-align:left;border:0;border-radius:6px;background:transparent;font-weight:500}
-.cats button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
-.cats .catHead button{min-width:44px;text-align:center}
-.tools{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:6px;scrollbar-width:thin;cursor:grab}
-.tools.dragging{cursor:grabbing}
-.tools .tgrid,.tools .tcat{display:contents}
-.tools h2,.tools .tcat .tnote{display:none}
-.tools button{flex:0 0 auto;width:82px;display:grid;place-items:center;align-content:center;gap:4px;min-height:64px;padding:6px 4px;border:1px solid var(--grid);border-radius:6px;background:var(--btn)}
-.tools .ic{width:24px;height:24px}
-.cap{font:500 11px/1.15 var(--font-body);text-align:center}
-.tools button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#toolStatus:empty{display:none}
-.tnote{margin:0;color:var(--muted);font-size:13px}
+    .fl-trail { stroke: currentColor; stroke-opacity: .3; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .fl-arr { stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .fl-e { fill: currentColor; stroke: var(--panel); stroke-width: 1; }
+    .fl-em { stroke: var(--panel); stroke-width: 1.1; stroke-linecap: round; }
+    .fl-head { fill: var(--panel); stroke: currentColor; stroke-width: 1.6; }
+    .fl-pulse { fill: none; stroke: currentColor; stroke-width: 2.5; }
+    .fl-node { fill: currentColor; stroke: var(--panel); stroke-width: 1.5; }
+    .fl-conv { stroke: var(--ink); stroke-opacity: .6; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .flowbar button[data-flow] { flex: 1; min-height: 44px; }
+    .flowbar .ic { width: 20px; height: 20px; }
 
-.board{position:relative;background:var(--panel);border:1px solid var(--grid);border-radius:6px;overflow:hidden}
-#board{display:block;width:100%;height:auto;aspect-ratio:3/2;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-#board .gl,#view3d .gl{stroke:var(--grid);stroke-width:1}
-#board .dot,#view3d .dot{fill:var(--dot)}
-#board .trace,#view3d .trace{stroke:var(--copper);stroke-width:3.5;stroke-linecap:round;fill:none}
-#board .body,#view3d .body{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linejoin:round;stroke-linecap:round}
-#board .plate,#view3d .plate{stroke:var(--ink);stroke-width:3.5;stroke-linecap:round}
-#board .pin,#view3d .pin{fill:var(--copper)}
-#board .halo,#view3d .halo{stroke:var(--sel);stroke-opacity:.28;stroke-width:18;stroke-linecap:round}
-#board .gnd,#view3d .gnd{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
-#board .ring,#view3d .ring{fill:none;stroke:var(--sel);stroke-width:2.5}
-#board .sign,#view3d .sign{font:700 16px var(--font-mono);fill:var(--copper)}
-#board .lbl,#view3d .lbl{font:500 14px var(--font-mono);fill:var(--ink)}
-#board .vpill,#view3d .vpill{font:600 14px var(--font-mono);fill:var(--volt);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
-.fl-trail{stroke:currentColor;stroke-opacity:.3;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.fl-arr{stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.fl-e{fill:currentColor;stroke:var(--panel);stroke-width:1}
-.fl-em{stroke:var(--panel);stroke-width:1.1;stroke-linecap:round}
-.fl-head{fill:var(--panel);stroke:currentColor;stroke-width:1.6}
-.fl-pulse{fill:none;stroke:currentColor;stroke-width:2.5}
-.fl-node{fill:currentColor;stroke:var(--panel);stroke-width:1.5}
-.fl-conv{stroke:var(--ink);stroke-opacity:.6;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.flowbar button[data-flow]{flex:1;min-height:44px}
-.flowbar .ic{width:20px;height:20px}
-.legend{margin:0;color:var(--muted);font-size:13px}
-.actions button:disabled{opacity:.4;cursor:default}
+    .panel { background: var(--panel); border: 1px solid var(--grid); border-radius: 6px; padding: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .tag { font: 600 16px var(--font-mono); min-width: 2em; }
+    .unit { font: 500 16px var(--font-mono); color: var(--muted); }
+    .row input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--grid); border-radius: 6px; background: var(--bg); font: 500 16px var(--font-mono); }
+    .row input[aria-invalid="true"] { border-color: var(--bad); }
+    .row button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 1px solid var(--grid); border-radius: 6px; background: var(--btn); }
 
-.panel{background:var(--panel);border:1px solid var(--grid);border-radius:6px;padding:12px}
-.row{display:flex;gap:10px;align-items:center}
-.tag{font:600 16px var(--font-mono);min-width:2em}
-.unit{font:500 16px var(--font-mono);color:var(--muted)}
-.row input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--grid);border-radius:6px;background:var(--bg);font:500 16px var(--font-mono)}
-.row input[aria-invalid="true"]{border-color:var(--bad)}
-.row button{width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--grid);border-radius:6px;background:var(--btn)}
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .actions > button:not(#runBtn):not(#undoBtn):not(#redoBtn) { display: none !important; }
+    .actions #undoBtn, .actions #redoBtn { display: none !important; }
+    .actions button { flex: 1 1 120px; min-height: 48px; display: grid; place-items: center; border: 1px solid var(--grid); border-radius: 6px; background: var(--btn); }
+    .actions .run { flex: 1 1 100%; min-height: 56px; background: var(--run); color: var(--run-ink); border: 0; }
+    .actions .run .ic { width: 30px; height: 30px; }
+    .actions button:disabled { opacity: .4; cursor: default; }
 
-.actions{display:flex;flex-wrap:wrap;gap:8px}
-.actions>button:not(#runBtn):not(#undoBtn):not(#redoBtn){display:none!important}
-.actions button{flex:1 1 120px;min-height:48px;display:grid;place-items:center;border:1px solid var(--grid);border-radius:6px;background:var(--btn)}
-.actions .run{flex:1 1 100%;min-height:56px;background:var(--run);color:var(--run-ink);border:0}
-.actions .run .ic{width:30px;height:30px}
+    .res h2 { margin: 0 0 6px; font: 600 1rem/1.35 var(--font-body); color: var(--ink); }
+    .res section + section { margin-top: 14px; }
+    .res table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .res td { padding: 6px 0; border-top: 1px solid var(--grid); vertical-align: top; }
+    .res td:first-child { font-weight: 600; }
+    .res .sub { font: 400 12.5px var(--font-mono); color: var(--muted); font-weight: 400; }
+    .res .val { text-align: right; white-space: nowrap; padding-left: 10px; font: 600 14px var(--font-mono); }
+    .res .volt { color: var(--volt); }
+    .res .amp { color: var(--copper); }
+    .res .pow { color: var(--ink); }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    .chip { font: 500 14.5px var(--font-mono); }
+    .chip b { font-weight: 600; }
+    .err { margin: 0; color: var(--bad); font-weight: 600; }
 
-.res h2{margin:0 0 6px;font:600 1rem/1.35 var(--font-body);color:var(--ink)}
-.res section+section{margin-top:14px}
-.res table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.res td{padding:6px 0;border-top:1px solid var(--grid);vertical-align:top}
-.res td:first-child{font-weight:600}
-.res .sub{font:400 12.5px var(--font-mono);color:var(--muted);font-weight:400}
-.res .val{text-align:right;white-space:nowrap;padding-left:10px;font:600 14px var(--font-mono)}
-.res .volt{color:var(--volt)}
-.res .amp{color:var(--copper)}
-.res .pow{color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:4px 16px}
-.chip{font:500 14.5px var(--font-mono)}
-.chip b{font-weight:600}
-.err{margin:0;color:var(--bad);font-weight:600}
-.hdr{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ctl{display:flex;gap:8px;align-items:center}
-.ctl button{min-height:40px;min-width:44px;padding:0 12px;display:grid;place-items:center;border:1px solid var(--grid);border-radius:6px;background:var(--btn);font:600 14px var(--font-mono)}
-.ctl button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#sndBtn,#themeBtn,#gamesBtn{display:none!important}
-.settings{position:relative}
-.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:210px;padding:6px;border:1px solid var(--grid);border-radius:10px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.22);display:grid;gap:2px}
-.menu[hidden]{display:none}
-.ctl .menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;justify-content:flex-start;border:0;background:transparent;font:600 14px var(--font-body);text-align:left}
-.ctl .menu button:hover,.ctl .menu button:focus-visible{background:var(--btn)}
-.menu .ic{width:20px;height:20px;flex:none}
-.menu .em{width:20px;text-align:center;font-size:17px;flex:none}
-#themeBtn,#sndBtn{padding:0}
-#themeBtn .ic,#sndBtn .ic{width:20px;height:20px}
-#view3d{display:none;width:100%;height:auto;aspect-ratio:450/300;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-#view3d:active{cursor:grabbing}
-#view3d .lbl{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
-.sty{display:none}
-body[data-view="3d"] .sty{display:flex}
-.hint2{margin:0;color:var(--muted);font-size:13px}
-body[data-view="3d"] .hint2{display:none}
-.hint{margin:0;color:var(--muted);font-size:13px}
-body:not([data-view="3d"]) .hint{display:none}
-/* tools and the value editor stay available in 3D so circuits can be built on the breadboard */
-body[data-view="3d"] #board{display:none}
-body[data-view="3d"] #view3d{display:block}
-.zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
-.zoom button{width:38px;height:38px;padding:0;display:grid;place-items:center;border:1px solid var(--grid);border-radius:6px;background:var(--btn);font:600 18px var(--font-mono);opacity:.92}
-.zoom button#zoomFit{font-size:12px}
+    .hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .ctl { display: flex; gap: 8px; align-items: center; }
+    .ctl button { min-height: 40px; min-width: 44px; padding: 0 12px; display: grid; place-items: center; border: 1px solid var(--grid); border-radius: 6px; background: var(--btn); font: 600 14px var(--font-mono); }
+    .ctl button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    #sndBtn, #themeBtn, #gamesBtn { display: none !important; }
+    .settings { position: relative; }
+    .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 210px; padding: 6px; border: 1px solid var(--grid); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.22); display: grid; gap: 2px; }
+    .ctl .menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; justify-content: flex-start; border: 0; background: transparent; font: 600 14px var(--font-body); text-align: left; }
+    .ctl .menu button:hover, .ctl .menu button:focus-visible { background: var(--btn); }
+    .menu .ic { width: 20px; height: 20px; flex: none; }
+    .menu .em { width: 20px; text-align: center; font-size: 17px; flex: none; }
 
-</style>
+    #view3d { display: none; width: 100%; height: auto; aspect-ratio: 450/300; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+    #view3d:active { cursor: grabbing; }
+    #view3d .lbl { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+    .wrap > .hint, .wrap > .hint2 { display: none !important; }
+    body[data-view="3d"] #board { display: none; }
+    body[data-view="3d"] #view3d { display: block; }
+    .zoom { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+    .zoom button { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; border: 1px solid var(--grid); border-radius: 6px; background: var(--btn); font: 600 18px var(--font-mono); opacity: .92; }
+    .zoom button#zoomFit { font-size: 12px; }
 
-<div class="wrap">
-  <header class="hdr">
-    <h1>Nodal Lab</h1>
-    <div class="ctl">
-      <div class="ctl" role="group" aria-label="View">
-        <button type="button" id="v2d" data-view="2d" aria-pressed="true">2D</button>
-        <button type="button" id="v3d" data-view="3d" aria-pressed="false">3D</button>
+    .bbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
+    .bbar button { flex: 1; min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--grid); background: var(--btn); color: var(--ink); font-weight: 600; font-size: 13px; }
+
+    body #scope { margin: 0; padding: 12px; border-radius: 14px; background: #222a31; color: #e8edf2; border: 1px solid #3a4650; }
+    body #scope h2 { margin: 0 0 10px; font-size: 15px; color: #e8edf2; }
+    body #scope select, body #scope input, body #scope button { min-height: 36px; border-radius: 6px; border: 1px solid #485662; background: #2d3740; color: #e8edf2; padding: 0 8px; }
+    body #scope canvas { width: 100% !important; height: auto !important; aspect-ratio: 36/26; border: 6px solid #11161a; box-sizing: border-box; }
+    #scInfo { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin: 8px 0; }
+    #scInfo .rd { background: #11161a; border-radius: 8px; padding: 6px 10px; font-size: 11px; color: #9fb0bd; }
+    #scInfo b { display: block; font-size: 15px; color: #fff; }
+    #scInfo .ch1 b { color: #ffe14d; }
+    #scInfo .ch2 b { color: #4dd8ff; }
+
+    .pro2dlg { width: min(520px, 95vw); max-height: 88vh; overflow: auto; border: 1px solid var(--grid); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 14px; }
+    .pro2dlg::backdrop { background: rgba(0,0,0,.45); }
+    .pro2dlg h2 { margin: 0 0 8px; font: 700 1.05rem var(--font-body); }
+    .pro2dlg h3 { margin: 14px 0 4px; font: 700 .9rem var(--font-body); }
+    .pro2dlg p, .pro2dlg li { font-size: 13.5px; line-height: 1.55; }
+    .pro2dlg ol, .pro2dlg ul { margin: 4px 0; padding-left: 20px; }
+    .pro2dlg code { font: 12.5px var(--font-mono); }
+    .pro2dlg .ok { color: var(--ink); font-weight: 600; }
+    .pro2dlg .note { font-size: 12px; color: var(--muted); }
+    .pro2dlg .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+    .pro2dlg button, .pro2dlg select { min-height: 38px; padding: 0 12px; border: 1px solid var(--grid); border-radius: 6px; background: var(--btn); color: inherit; font: 500 13px var(--font-body); }
+
+    #handFab { position: fixed; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 46; width: 58px; height: 58px; padding: 0; display: grid; place-items: center; border: 3px solid #2A1F3D; border-radius: 50%; background: #FFD93B; color: #2A1F3D; font: 28px/1 var(--font-body); box-shadow: 0 4px 0 #2A1F3D; }
+    #handBody .eq { display: block; margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: var(--bg); font: 12.5px/1.6 var(--font-mono); overflow-wrap: anywhere; }
+    #handBody .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; max-width: 100%; }
+    #handBody .fr > span { padding: 0 4px; }
+    #handBody .fr > span + span { border-top: 1.5px solid currentColor; }
+    sub.sx { font-size: .7em; line-height: 0; vertical-align: baseline; position: relative; bottom: -.25em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hdr">
+      <h1>Nodal Lab</h1>
+      <div class="ctl">
+        <div class="ctl" role="group" aria-label="View">
+          <button type="button" id="v2d" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" id="v3d" data-view="3d" aria-pressed="false">3D</button>
+        </div>
+        <div class="settings">
+          <button type="button" id="setBtn" aria-label="Settings" aria-haspopup="true" aria-expanded="false" title="Settings">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+          <div id="setMenu" class="menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="miTheme"></button>
+            <button type="button" role="menuitem" id="miSound"></button>
+            <button type="button" role="menuitem" id="miGames"></button>
+          </div>
+        </div>
+        <button type="button" id="sndBtn" aria-label="Sound" title="Sound"></button>
+        <button type="button" id="themeBtn" aria-label="Switch theme" title="Switch theme"></button>
       </div>
-      <div class="settings"><button type="button" id="setBtn" aria-label="Settings" aria-haspopup="true" aria-expanded="false" title="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-        <div id="setMenu" class="menu" role="menu" hidden>
-          <button type="button" role="menuitem" id="miTheme"></button>
-          <button type="button" role="menuitem" id="miSound"></button>
-          <button type="button" role="menuitem" id="miGames"></button>
-        </div></div>
-      <button type="button" id="sndBtn" aria-label="Sound" title="Sound"></button>
-      <button type="button" id="themeBtn" aria-label="Switch theme" title="Switch theme"></button>
-    </div>
-  </header>
+    </header>
 
-  <div class="toolbox">
-    <button type="button" id="catBtn" aria-expanded="false" aria-controls="catSide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Categories</span></button>
-    <div id="catShade" hidden></div>
-    <div class="cats" id="catSide" role="group" aria-label="Categories" hidden>
-      <div class="catHead"><span>Categories</span><button type="button" id="catClose" aria-label="Close categories">✕</button></div>
-      <button type="button" data-cat="basic" aria-pressed="false" title="Basic components">Basic components</button>
-      <button type="button" data-cat="sources" aria-pressed="false" title="Sources">Sources</button>
-      <button type="button" data-cat="semi" aria-pressed="false" title="Semiconductors">Semiconductors</button>
-      <button type="button" data-cat="trans" aria-pressed="false" title="Transistors">Transistors</button>
-      <button type="button" data-cat="ic" aria-pressed="false" title="Integrated circuits">Integrated circuits</button>
-      <button type="button" data-cat="inst" aria-pressed="false" title="Instruments">Instruments</button>
-      <button type="button" data-cat="anal" aria-pressed="false" title="Analysis tools">Analysis tools</button>
+    <div class="toolbox">
+      <button type="button" id="catBtn" aria-expanded="false" aria-controls="catSide">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span>Categories</span>
+      </button>
+      <div id="catShade" hidden></div>
+      <div class="cats" id="catSide" role="group" aria-label="Categories" hidden>
+        <div class="catHead"><span>Categories</span><button type="button" id="catClose" aria-label="Close categories">✕</button></div>
+        <button type="button" data-cat="basic" aria-pressed="false">Basic components</button>
+        <button type="button" data-cat="sources" aria-pressed="false">Sources</button>
+        <button type="button" data-cat="semi" aria-pressed="false">Semiconductors</button>
+        <button type="button" data-cat="trans" aria-pressed="false">Transistors</button>
+        <button type="button" data-cat="ic" aria-pressed="false">Integrated circuits</button>
+        <button type="button" data-cat="inst" aria-pressed="false">Instruments</button>
+        <button type="button" data-cat="anal" aria-pressed="false">Analysis tools</button>
+      </div>
+      <div class="tools" role="group" aria-label="Tools">
+        <div class="tgrid pinned">
+          <button type="button" data-tool="select" aria-pressed="true" aria-label="Select"><svg class="ic" viewBox="0 0 24 24"><path d="M5 3v15l4-4 3 7 2.5-1-3-7h6z"/></svg><span class="cap">Select</span></button>
+          <button type="button" data-tool="delete" aria-pressed="false" aria-label="Delete"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="cap">Delete</span></button>
+        </div>
+        <section class="tcat" data-section="basic"><h2>Basic components</h2><div class="tgrid">
+          <button type="button" data-tool="R" aria-pressed="false" aria-label="Resistor"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12h4l2-6 4 12 4-12 2 6h4"/></svg><span class="cap">Resistor</span></button>
+          <button type="button" data-tool="C" aria-pressed="false" aria-label="Capacitor"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12h8M14 12h8M10 5v14M14 5v14"/></svg><span class="cap">Capacitor</span></button>
+          <button type="button" data-tool="L" aria-pressed="false" aria-label="Inductor"><svg class="ic" viewBox="0 0 24 24"><path d="M2 15h3c0-7 6-7 6 0 0-7 6-7 6 0h5"/></svg><span class="cap">Inductor</span></button>
+          <button type="button" data-tool="S" aria-pressed="false" aria-label="Switch"><svg class="ic" viewBox="0 0 24 24"><path d="M2 17h6M16 17h6M8 17l8-8"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg><span class="cap">Switch</span></button>
+          <button type="button" data-tool="W" aria-pressed="false" aria-label="Wire"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="20.5" cy="12" r="1.5"/></svg><span class="cap">Wire</span></button>
+          <button type="button" data-tool="G" aria-pressed="false" aria-label="Ground"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v8M5 11h14M8 15h8M10.5 19h3"/></svg><span class="cap">Ground</span></button>
+        </div></section>
+        <section class="tcat" data-section="sources"><h2>Sources</h2><div class="tgrid">
+          <button type="button" data-tool="V" aria-pressed="false" aria-label="DC source"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12h8M14 12h8M10 5v14M14 8v8M3 5v4M1 7h4"/></svg><span class="cap">DC source</span></button>
+          <button type="button" data-tool="A" aria-pressed="false" aria-label="AC source"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M8.5 12c1.2-3 2.3-3 3.5 0s2.3 3 3.5 0M2 12h3.5M18.5 12H22"/></svg><span class="cap">AC source</span></button>
+          <button type="button" data-tool="X" aria-pressed="false" aria-label="Sweep generator"><svg class="ic" viewBox="0 0 24 24"><path d="M2 17L10 7v10l8-10v10h4"></path></svg><span class="cap">Sweep generator</span></button>
+        </div></section>
+        <section class="tcat" data-section="semi"><h2>Semiconductors</h2><p class="tnote">No semiconductors yet: the simulator cannot solve them.</p></section>
+        <section class="tcat" data-section="trans"><h2>Transistors</h2><p class="tnote">No transistors yet: the simulator cannot solve them.</p></section>
+        <section class="tcat" data-section="ic"><h2>Integrated circuits</h2><div class="tgrid">
+          <button type="button" data-tool="O" aria-pressed="false" aria-label="Op-amp"><svg class="ic" viewBox="0 0 24 24"><path d="M6 4v16l14-8zM2 8h4M2 16h4M20 12h2"></path></svg><span class="cap">Op-amp</span></button>
+          <button type="button" data-tool="I" aria-pressed="false" aria-label="741 IC"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3h10v18H7zM3 6h4M3 10h4M3 14h4M3 18h4M17 6h4M17 10h4M17 14h4M17 18h4"></path></svg><span class="cap">741 IC</span></button>
+        </div></section>
+        <section class="tcat" data-section="inst"><h2>Instruments</h2><div class="tgrid">
+          <button type="button" data-tool="M" aria-pressed="false" aria-label="Multimeter probe"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20l6-6M8 10l6 6 6-6-6-6z"/></svg><span class="cap">Multimeter</span></button>
+          <button type="button" data-tool="P" aria-pressed="false" aria-label="Oscilloscope probe"><svg class="ic" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM6 12c3-8 4 8 7 0s3 0 5 0"></path></svg><span class="cap">Oscilloscope</span></button>
+        </div></section>
+        <section class="tcat" data-section="anal"><h2>Analysis tools</h2><div class="tgrid">
+          <button type="button" data-tool="T" aria-pressed="false" aria-label="Thévenin and Norton"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h3l1.5-3 3 6 3-6 1.5 3h4v5M4 6v4M4 18v3h16v-5"/><circle cx="4" cy="14" r="4"/><circle cx="20" cy="13.5" r="2"/></svg><span class="cap">Thévenin / Norton</span></button>
+        </div></section>
+      </div>
+      <p class="tnote" id="toolStatus" aria-live="polite"></p>
     </div>
-    <div class="tools" role="group" aria-label="Tools">
-      <div class="tgrid pinned">
-        <button type="button" data-tool="select" aria-pressed="true" aria-label="Select" title="Select: tap a part to edit it, tap a switch to flip it">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v15l4-4 3 7 2.5-1-3-7h6z"/></svg><span class="cap">Select</span>
-        </button>
-        <button type="button" data-tool="delete" aria-pressed="false" aria-label="Delete" title="Delete: tap a part or ground to remove it">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="cap">Delete</span>
+
+    <label style="display:flex;gap:8px;align-items:center;margin:8px 0">
+      Demo circuits
+      <select id="opEx" style="min-height:38px;flex:1;background:var(--btn);color:var(--ink);border:1px solid var(--grid);border-radius:6px">
+        <option value="">Choose a circuit…</option>
+      </select>
+    </label>
+
+    <div class="board">
+      <svg id="board" viewBox="0 0 450 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Circuit grid"></svg>
+      <svg id="view3d" viewBox="0 0 450 300" role="img" aria-label="3D view of the circuit. Drag to rotate."></svg>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" id="zoomFit" aria-label="Reset zoom" title="Reset zoom">Fit</button>
+        <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+      </div>
+    </div>
+
+    <div class="ctl flowbar" role="group" aria-label="Current display">
+      <button type="button" data-flow="conv" aria-pressed="true">Conventional</button>
+      <button type="button" data-flow="elec" aria-pressed="false">Electron flow</button>
+      <button type="button" id="replayBtn" aria-label="Replay from the source" title="Replay from the source">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+      </button>
+    </div>
+
+    <div id="editor" class="panel" hidden>
+      <div class="row">
+        <span id="edName" class="tag">R1</span>
+        <input id="valueInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Value">
+        <span id="edUnit" class="unit">Ω</span>
+        <input id="valueInput2" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Frequency" hidden>
+        <span id="edUnit2" class="unit" hidden>Hz</span>
+        <button id="removeBtn" type="button" aria-label="Remove" title="Remove">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
         </button>
       </div>
-      <section class="tcat" data-section="basic" aria-label="Basic components">
-        <h2>Basic components</h2>
-        <div class="tgrid">
-        <button type="button" data-tool="R" aria-pressed="false" aria-label="Resistor" title="Resistor: tap two dots in a straight line">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-6 4 12 4-12 2 6h4"/></svg><span class="cap">Resistor</span>
-        </button>
-        <button type="button" data-tool="C" aria-pressed="false" aria-label="Capacitor" title="Capacitor: tap two dots in a straight line">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h8M14 12h8M10 5v14M14 5v14"/></svg><span class="cap">Capacitor</span>
-        </button>
-        <button type="button" data-tool="L" aria-pressed="false" aria-label="Inductor" title="Inductor: tap two dots in a straight line">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15h3c0-7 6-7 6 0 0-7 6-7 6 0h5"/></svg><span class="cap">Inductor</span>
-        </button>
-        <button type="button" data-tool="S" aria-pressed="false" aria-label="Switch" title="Switch: tap two dots, then tap it in Select to open or close">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h6M16 17h6M8 17l8-8"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg><span class="cap">Switch</span>
-        </button>
-        <button type="button" data-tool="W" aria-pressed="false" aria-label="Wire" title="Wire: tap two dots in a straight line">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="20.5" cy="12" r="1.5"/></svg><span class="cap">Wire</span>
-        </button>
-        <button type="button" data-tool="G" aria-pressed="false" aria-label="Ground" title="Ground: tap a dot to add or remove it">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M5 11h14M8 15h8M10.5 19h3"/></svg><span class="cap">Ground</span>
-        </button>
-        </div>
-      </section>
-      <section class="tcat" data-section="sources" aria-label="Sources">
-        <h2>Sources</h2>
-        <div class="tgrid">
-        <button type="button" data-tool="V" aria-pressed="false" aria-label="DC source" title="DC source: tap + end, then - end">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h8M14 12h8M10 5v14M14 8v8M3 5v4M1 7h4"/></svg><span class="cap">DC source</span>
-        </button>
-        <button type="button" data-tool="A" aria-pressed="false" aria-label="AC source" title="AC source: tap two dots, set peak volts and frequency">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M8.5 12c1.2-3 2.3-3 3.5 0s2.3 3 3.5 0M2 12h3.5M18.5 12H22"/></svg><span class="cap">AC source</span>
-        </button>
-        <button type="button" data-tool="X" aria-pressed="false" aria-label="Sweep generator" title="Sawtooth sweep generator: tap two dots">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17L10 7v10l8-10v10h4"></path></svg><span class="cap">Sweep generator</span>
-        </button>
-        </div>
-      </section>
-      <section class="tcat" data-section="semi" aria-label="Semiconductors">
-        <h2>Semiconductors</h2>
-        <p class="tnote">No semiconductors yet: the simulator cannot solve them.</p>
-      </section>
-      <section class="tcat" data-section="trans" aria-label="Transistors">
-        <h2>Transistors</h2>
-        <p class="tnote">No transistors yet: the simulator cannot solve them.</p>
-      </section>
-      <section class="tcat" data-section="ic" aria-label="Integrated circuits">
-        <h2>Integrated circuits</h2>
-        <div class="tgrid">
-        <button type="button" data-tool="O" aria-pressed="false" aria-label="Op-amp" title="Op-amp: tap one dot to place it">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8zM2 8h4M2 16h4M20 12h2"></path></svg><span class="cap">Op-amp</span>
-        </button>
-        <button type="button" data-tool="I" aria-pressed="false" aria-label="741 IC" title="741 op-amp chip: tap one dot for pin 1">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7zM3 6h4M3 10h4M3 14h4M3 18h4M17 6h4M17 10h4M17 14h4M17 18h4"></path></svg><span class="cap">741 IC</span>
-        </button>
-        </div>
-      </section>
-      <section class="tcat" data-section="inst" aria-label="Instruments">
-        <h2>Instruments</h2>
-        <div class="tgrid">
-        <button type="button" data-tool="M" aria-pressed="false" aria-label="Multimeter probe" title="Multimeter: tap two dots to read the voltage">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l6-6M8 10l6 6 6-6-6-6z"/></svg><span class="cap">Multimeter</span>
-        </button>
-        <button type="button" data-tool="P" aria-pressed="false" aria-label="Oscilloscope probe" title="Oscilloscope: tap a dot for CH1, then another for CH2">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM6 12c3-8 4 8 7 0s3 0 5 0"></path></svg><span class="cap">Oscilloscope</span>
-        </button>
-        </div>
-      </section>
-      <section class="tcat" data-section="anal" aria-label="Analysis tools">
-        <h2>Analysis tools</h2>
-        <div class="tgrid">
-        <button type="button" data-tool="T" aria-pressed="false" aria-label="Thévenin and Norton" title="Thévenin and Norton: tap the part to treat as the load">
-          <sv
+    </div>
+
+    <div class="actions">
+      <button id="runBtn" class="run" type="button" aria-label="Run" title="Run">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
+      </button>
+      <button id="undoBtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <button id="exampleBtn" type="button" aria-label="Reset example" title="Reset example"></button>
+      <button id="clearBtn" type="button" aria-label="Clear grid" title="Clear grid"></button>
+    </div>
+
+    <section id="scope" hidden>
+      <h2>Oscilloscope</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <select id="scMode" aria-label="Mode">
+          <option value="time">Time trace</option>
+          <option value="sweep">Frequency sweep</option>
+        </select>
+        <select id="scT" aria-label="Time per division">
+          <option value="0">Auto time</option>
+          <option value="1e-05">10 µs/div</option>
+          <option value="0.0001">100 µs/div</option>
+          <option value="0.001">1 ms/div</option>
+          <option value="0.01">10 ms/div</option>
+        </select>
+        <select id="scV" aria-label="Volts per division">
+          <option value="0">Auto volts</option>
+          <option value="0.1">0.1 V/div</option>
+          <option value="0.5">0.5 V/div</option>
+          <option value="1">1 V/div</option>
+          <option value="5">5 V/div</option>
+        </select>
+        <label>Sweep from <input id="scF1" type="number" value="10" style="width:80px"> to <input id="scF2" type="number" value="100000" style="width:90px"> Hz</label>
+        <button type="button" id="scClear">Close</button>
+      </div>
+      <canvas id="scCv"></canvas>
+      <p id="scInfo" aria-live="polite"></p>
+      <small>Yellow: CH1 · Blue: CH2</small>
+    </section>
+
+    <div id="results" class="panel res" aria-live="polite" hidden></div>
+  </div>
+
+  <button type="button" id="handFab" aria-haspopup="dialog" aria-label="Hand calculations" title="Hand calculations">🧮</button>
+  <dialog id="handDlg" class="pro2dlg" aria-label="Hand calculations">
+    <h2>🧮 Hand calculations</h2>
+    <div id="handBody"></div>
+    <div class="bar" style="justify-content:flex-end">
+      <button type="button" id="handPdf">📄 Save as PDF</button>
+      <button type="button" id="handClose">Close</button>
+    </div>
+  </dialog>
+</body>
+</html>
+```[cite: 1]
+
+*(This gives you the clean HTML/CSS structure from `changed.html`. Let me know if you want the full script tags included inline in a downloadable `.html` file as well!)*
