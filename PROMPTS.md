@@ -43,3 +43,16 @@ Design simple rakho.(WORKED)
 12.Add undo and redo option (WORKED)
 #########
 1.Implement component rotation (90°), deletion, and Undo (Ctrl+Z). Add Save and Load functionality to preserve the complete circuit, including component values, positions, orientations, and connections. After reloading, reconstruct the exact same circuit. Verify that simulation produces identical node voltages, currents, and results before and after reloading. Preserve all existing functionality and prevent regressions.(partially worked)
+#######
+7. Hand Calculations
+
+Improve the Hand Calculations section and make it useful for students. Allow users to write and view circuit equations, show calculation steps and organize final answers separately.[Worked]
+
+8. Undo and Redo
+Add reliable Undo and Redo functionality for all circuit editing actions. Users should be able to restore deleted components, wires, movements and previous changes without losing circuit data.[Worked]
+
+9. Component Rotation
+Improve component rotation so users can rotate resistors, capacitors, inductors, sources and other components easily. Ensure wires and connections remain properly attached after rotation.[Worked]
+
+10. Op-Amp Integration
+Add operational amplifier components, including the 741 IC, with proper input and output terminals. Support common op-amp configurations such as inverting, non-inverting and voltage follower circuits, with actual simulation calculations.[Worked]
